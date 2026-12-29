@@ -26,7 +26,8 @@
 [color=#6fa8dc]   Will it work with that other mod? [/color][color=#93c47d]Most likely yes.[/color] Only mods that also [color=#e06666]change the equipment of prisoners[/color] can get in its way. If you see something strange with another mod, tell me.
 [color=#6fa8dc]   Can I lose my own gear? [/color][color=#93c47d]Yes[/color], by default. Turn off [color=#ffd966]Player[/color] in the settings and yours is safe.
 
-[color=#ffff00][size=4]What's new in v1.5.7.2 (since v1.5.7.1)[/size][/color]
+[color=#ffff00][size=4]What's new in v1.5.7.3 (since v1.5.7.1)[/size][/color]
+[color=#93c47d]   Fixed: the game stopped at launch when Mod Configuration Menu was not installed. It is optional again.[/color]
 [color=#ffd966]   This mod now only supports the latest game version, 1.5.7. The last version for 1.4.8 is under "Old files".[/color]
 
 [color=#ffff00][size=4]Features[/size][/color]

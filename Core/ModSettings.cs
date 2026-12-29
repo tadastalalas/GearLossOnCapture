@@ -1,7 +1,5 @@
 using System;
 using System.IO;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -14,65 +12,63 @@ namespace GearLossOnCapture.Core;
 // The only place mod code reads settings from. MCM loaded -> MCM. MCM not loaded -> ModConfiguration.xml.
 internal static class ModSettings
 {
-    private const string McmAssemblyName = "MCMv5";
-
     private static ModConfiguration _xml = new();
     private static XmlSerializer? _serializer;
-    private static bool _useMcm;
+    private static McmBridge? _mcm;
 
-    internal static float Chance => _useMcm ? McmChance() : _xml.General.Chance;
+    internal static float Chance => _mcm != null ? _mcm.Chance() : _xml.General.Chance;
 
-    internal static float SlotChance => _useMcm ? McmSlotChance() : _xml.General.SlotChance;
+    internal static float SlotChance => _mcm != null ? _mcm.SlotChance() : _xml.General.SlotChance;
 
-    internal static int MinItemValue => _useMcm ? McmMinItemValue() : _xml.General.MinItemValue;
+    internal static int MinItemValue => _mcm != null ? _mcm.MinItemValue() : _xml.General.MinItemValue;
 
-    internal static bool ReequipOnRelease => _useMcm ? McmReequipOnRelease() : _xml.General.ReequipOnRelease;
+    internal static bool ReequipOnRelease => _mcm != null ? _mcm.ReequipOnRelease() : _xml.General.ReequipOnRelease;
 
-    internal static bool LoseBattle => _useMcm ? McmLoseBattle() : _xml.EquipmentSets.LoseBattle;
+    internal static bool LoseBattle => _mcm != null ? _mcm.LoseBattle() : _xml.EquipmentSets.LoseBattle;
 
-    internal static bool LoseCivilian => _useMcm ? McmLoseCivilian() : _xml.EquipmentSets.LoseCivilian;
+    internal static bool LoseCivilian => _mcm != null ? _mcm.LoseCivilian() : _xml.EquipmentSets.LoseCivilian;
 
-    internal static bool LoseStealth => _useMcm ? McmLoseStealth() : _xml.EquipmentSets.LoseStealth;
+    internal static bool LoseStealth => _mcm != null ? _mcm.LoseStealth() : _xml.EquipmentSets.LoseStealth;
 
-    internal static bool AI => _useMcm ? McmAI() : _xml.WhoLosesGear.AI;
+    internal static bool AI => _mcm != null ? _mcm.AI() : _xml.WhoLosesGear.AI;
 
-    internal static bool Player => _useMcm ? McmPlayer() : _xml.WhoLosesGear.Player;
+    internal static bool Player => _mcm != null ? _mcm.Player() : _xml.WhoLosesGear.Player;
 
-    internal static bool PlayerClan => _useMcm ? McmPlayerClan() : _xml.WhoLosesGear.PlayerClan;
+    internal static bool PlayerClan => _mcm != null ? _mcm.PlayerClan() : _xml.WhoLosesGear.PlayerClan;
 
-    internal static bool PlayerCaravanMasters => _useMcm ? McmPlayerCaravanMasters() : _xml.WhoLosesGear.PlayerCaravanMasters;
+    internal static bool PlayerCaravanMasters => _mcm != null ? _mcm.PlayerCaravanMasters() : _xml.WhoLosesGear.PlayerCaravanMasters;
 
-    internal static bool PlayerCaptorTakes => _useMcm ? McmPlayerCaptorTakes() : _xml.CaptorRules.PlayerCaptorTakes;
+    internal static bool PlayerCaptorTakes => _mcm != null ? _mcm.PlayerCaptorTakes() : _xml.CaptorRules.PlayerCaptorTakes;
 
-    internal static bool BanditsAlways => _useMcm ? McmBanditsAlways() : _xml.CaptorRules.BanditsAlways;
+    internal static bool BanditsAlways => _mcm != null ? _mcm.BanditsAlways() : _xml.CaptorRules.BanditsAlways;
 
-    internal static bool HonorableSpares => _useMcm ? McmHonorableSpares() : _xml.CaptorRules.HonorableSpares;
+    internal static bool HonorableSpares => _mcm != null ? _mcm.HonorableSpares() : _xml.CaptorRules.HonorableSpares;
 
-    internal static bool MercifulSpares => _useMcm ? McmMercifulSpares() : _xml.CaptorRules.MercifulSpares;
+    internal static bool MercifulSpares => _mcm != null ? _mcm.MercifulSpares() : _xml.CaptorRules.MercifulSpares;
 
-    internal static bool DishonorableAlways => _useMcm ? McmDishonorableAlways() : _xml.CaptorRules.DishonorableAlways;
+    internal static bool DishonorableAlways => _mcm != null ? _mcm.DishonorableAlways() : _xml.CaptorRules.DishonorableAlways;
 
-    internal static bool RelationSpares => _useMcm ? McmRelationSpares() : _xml.CaptorRules.RelationSpares;
+    internal static bool RelationSpares => _mcm != null ? _mcm.RelationSpares() : _xml.CaptorRules.RelationSpares;
 
-    internal static int SpareRelation => _useMcm ? McmSpareRelation() : _xml.CaptorRules.SpareRelation;
+    internal static int SpareRelation => _mcm != null ? _mcm.SpareRelation() : _xml.CaptorRules.SpareRelation;
 
-    internal static bool ExecutionTakesAll => _useMcm ? McmExecutionTakesAll() : _xml.CaptorRules.ExecutionTakesAll;
+    internal static bool ExecutionTakesAll => _mcm != null ? _mcm.ExecutionTakesAll() : _xml.CaptorRules.ExecutionTakesAll;
 
-    internal static bool LoggingEnabled => _useMcm ? McmLoggingEnabled() : _xml.TechnicalSettings.LoggingEnabled;
+    internal static bool LoggingEnabled => _mcm != null ? _mcm.LoggingEnabled() : _xml.TechnicalSettings.LoggingEnabled;
 
     private static XmlSerializer Serializer => _serializer ??= new XmlSerializer(typeof(ModConfiguration));
 
     // Called on every campaign start.
     internal static void Reload()
     {
-        _useMcm = false;
+        _mcm = null;
         _xml = new ModConfiguration();
 
-        if (IsMcmLoaded())
+        if (McmBridge.Current is { } mcm)
         {
-            if (McmHasSettings())
+            if (mcm.HasSettings())
             {
-                _useMcm = true;
+                _mcm = mcm;
                 return;
             }
 
@@ -81,82 +77,6 @@ internal static class ModSettings
 
         _xml = LoadFromFile();
     }
-
-    private static bool IsMcmLoaded()
-    {
-        Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-        for (int i = 0; i < assemblies.Length; i++)
-        {
-            if (assemblies[i].GetName().Name == McmAssemblyName) return true;
-        }
-
-        return false;
-    }
-
-    // Every method that touches MCMSettings must be NoInlining and may only be called when MCM is loaded.
-    // Otherwise the game tries to load MCM's classes and crashes when MCM is not installed.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmHasSettings() => MCMSettings.Instance != null;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static float McmChance() => MCMSettings.Instance?.Chance ?? ModConfiguration.ChanceDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static float McmSlotChance() => MCMSettings.Instance?.SlotChance ?? ModConfiguration.SlotChanceDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int McmMinItemValue() => MCMSettings.Instance?.MinItemValue ?? ModConfiguration.MinItemValueDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmReequipOnRelease() => MCMSettings.Instance?.ReequipOnRelease ?? ModConfiguration.ReequipOnReleaseDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmLoseBattle() => MCMSettings.Instance?.LoseBattle ?? ModConfiguration.LoseBattleDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmLoseCivilian() => MCMSettings.Instance?.LoseCivilian ?? ModConfiguration.LoseCivilianDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmLoseStealth() => MCMSettings.Instance?.LoseStealth ?? ModConfiguration.LoseStealthDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmAI() => MCMSettings.Instance?.AI ?? ModConfiguration.AIDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmPlayer() => MCMSettings.Instance?.Player ?? ModConfiguration.PlayerDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmPlayerClan() => MCMSettings.Instance?.PlayerClan ?? ModConfiguration.PlayerClanDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmPlayerCaravanMasters() => MCMSettings.Instance?.PlayerCaravanMasters ?? ModConfiguration.PlayerCaravanMastersDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmPlayerCaptorTakes() => MCMSettings.Instance?.PlayerCaptorTakes ?? ModConfiguration.PlayerCaptorTakesDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmBanditsAlways() => MCMSettings.Instance?.BanditsAlways ?? ModConfiguration.BanditsAlwaysDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmHonorableSpares() => MCMSettings.Instance?.HonorableSpares ?? ModConfiguration.HonorableSparesDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmMercifulSpares() => MCMSettings.Instance?.MercifulSpares ?? ModConfiguration.MercifulSparesDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmDishonorableAlways() => MCMSettings.Instance?.DishonorableAlways ?? ModConfiguration.DishonorableAlwaysDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmRelationSpares() => MCMSettings.Instance?.RelationSpares ?? ModConfiguration.RelationSparesDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int McmSpareRelation() => MCMSettings.Instance?.SpareRelation ?? ModConfiguration.SpareRelationDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmExecutionTakesAll() => MCMSettings.Instance?.ExecutionTakesAll ?? ModConfiguration.ExecutionTakesAllDefault;
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static bool McmLoggingEnabled() => MCMSettings.Instance?.LoggingEnabled ?? ModConfiguration.LoggingEnabledDefault;
 
     private static ModConfiguration LoadFromFile()
     {

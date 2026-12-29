@@ -1,11 +1,12 @@
 using GearLossOnCapture.Core;
+using GearLossOnCapture.Data;
 using MCM.Abstractions.Attributes;
 using MCM.Abstractions.Attributes.v2;
 using MCM.Abstractions.Base.Global;
 
-namespace GearLossOnCapture.Data;
+namespace GearLossOnCapture.Mcm;
 
-// Used only when MCM is loaded. The only file that may use MCM types.
+// Compiled into GearLossOnCapture.MCM.dll (Mcm.targets), which is loaded only when MCM is active. MCM types belong only in this folder.
 internal sealed class MCMSettings : AttributeGlobalSettings<MCMSettings>
 {
     private const string SaveFormat = "json2";
